@@ -33,3 +33,9 @@ test('links to the localized juz pages', async () => {
   expect(link).toHaveAttribute('href', '/bn/juz/1');
   mockUiLanguage = 'en';
 });
+
+test('shows the verse span each juz covers', async () => {
+  await renderPage();
+  expect(screen.getByText('Al-Fatihah 1 – Al-Baqarah 141')).toBeInTheDocument();
+  expect(screen.getByText(/An-Naba 1 – An-Nas 6/)).toBeInTheDocument();
+});

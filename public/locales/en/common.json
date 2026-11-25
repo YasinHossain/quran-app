@@ -445,6 +445,8 @@
   "seo_juz_description": "Read Juz {{number}} of the Holy Quran, covering {{range}}, with Arabic text, translations, and audio on {{siteName}}.",
   "seo_juz_description_fallback": "Read Quran by Juz {{number}} on {{siteName}}.",
   "seo_juz_index_description": "Browse all 30 juz of the Holy Quran on {{siteName}}.",
+  "seo_juz_index_title": "All 30 Juz (Para) of the Quran – Read by Juz",
+  "juz_index_intro": "The Holy Quran is divided into 30 parts of roughly equal length, called juz (or para). Reading one juz a day completes the whole Quran in a month, which is why many people follow this division during Ramadan. Choose a juz below to read its Arabic text with translation and audio recitation; each entry shows the surahs and verses it covers.",
   "seo_juz_title": "{{juz}} – Surahs {{first}} to {{last}} ({{firstNumber}}–{{lastNumber}})",
   "seo_juz_title_single": "{{juz}} – Surah {{name}} ({{number}})",
   "juz_surahs_heading": "Surahs in Juz {{number}}",

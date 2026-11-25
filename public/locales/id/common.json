@@ -445,6 +445,8 @@
   "seo_juz_description": "Baca Al-Qur'an Juz {{number}}, mencakup {{range}}, lengkap dengan teks Arab, terjemahan, dan audio di {{siteName}}.",
   "seo_juz_description_fallback": "Baca Al-Qur'an per juz: Juz {{number}} di {{siteName}}.",
   "seo_juz_index_description": "Daftar lengkap 30 juz Al-Qur'an di {{siteName}}.",
+  "seo_juz_index_title": "30 Juz Al-Qur'an Lengkap – Baca per Juz",
+  "juz_index_intro": "Al-Qur'an dibagi menjadi 30 bagian yang panjangnya hampir sama, disebut juz. Dengan membaca satu juz setiap hari, seluruh Al-Qur'an dapat dikhatamkan dalam sebulan, sehingga banyak orang mengikuti pembagian ini selama Ramadan. Pilih juz di bawah untuk membaca teks Arab beserta terjemahan dan audio murotal; setiap juz menampilkan surat dan ayat yang dicakupnya.",
   "seo_juz_title": "{{juz}} – Surat {{first}} sampai {{last}} ({{firstNumber}}–{{lastNumber}})",
   "seo_juz_title_single": "{{juz}} – Surat {{name}} ({{number}})",
   "juz_surahs_heading": "Surah dalam Juz {{number}}",
