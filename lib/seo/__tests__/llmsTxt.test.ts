@@ -15,4 +15,13 @@ describe('buildLlmsTxt', () => {
     expect(text).toContain('/surah/{slug}/{verse}');
     expect(text).toContain('/tafsir/{slug}/{verse}');
   });
+
+  it('lists the named passages with their canonical verse URLs', () => {
+    expect(text).toContain('## Well-known passages');
+    expect(text).toMatch(
+      /^- \[Ayat al-Kursi\]\(https?:\/\/[^)]+\/surah\/al-baqarah\/255\): 2:255; also Ayatul Kursi/m
+    );
+    expect(text).toMatch(/\/surah\/al-baqarah\/285\): 2:285-286/);
+    expect(text).not.toContain('Bismillah');
+  });
 });

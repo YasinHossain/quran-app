@@ -1,6 +1,7 @@
 import { DEFAULT_UI_LANGUAGE, INDEXABLE_LANGUAGES } from '@/app/shared/i18n/languageRegistry';
 import { absoluteUrl, getSiteUrl, SITE_NAME } from '@/lib/seo/site';
 import { SURAH_SLUGS } from '@/lib/seo/surahSlugs';
+import { getPassagePath, getWellKnownPassagesByKind } from '@/lib/seo/wellKnownPassages';
 
 /**
  * Body of `/llms.txt` (https://llmstxt.org), built from the surah slugs and language registry.
@@ -42,6 +43,19 @@ function languageLines(): string[] {
   });
 }
 
+/** Verse range as `2:285-286` or `2:255`. */
+const rangeLabel = (surah: number, first: number, last: number): string =>
+  first === last ? `${surah}:${first}` : `${surah}:${first}-${last}`;
+
+function passageLines(): string[] {
+  return getWellKnownPassagesByKind('name').map((passage) => {
+    const { primary = passage.id, variants = [] } = passage.names.en ?? {};
+    const range = rangeLabel(passage.surah, passage.firstVerse, passage.lastVerse);
+    const also = variants.length ? `; also ${variants.join(', ')}` : '';
+    return `- [${primary}](${absoluteUrl(getPassagePath(passage))}): ${range}${also}`;
+  });
+}
+
 export function buildLlmsTxt(names: ReadonlyMap<number, string>): string {
   const surahLines = SURAH_SLUGS.map((slug, index) => {
     const id = index + 1;
@@ -80,6 +94,12 @@ export function buildLlmsTxt(names: ReadonlyMap<number, string>): string {
     `- [Surah index](${absoluteUrl('/surah')}): all 114 surahs`,
     `- [Juz index](${absoluteUrl('/juz')}): the 30 juz`,
     `- [Sitemap index](${absoluteUrl('/sitemap.xml')}): every surah, verse, juz and tafsir page, per language`,
+    '',
+    '## Well-known passages',
+    '',
+    'Verses known by a name; each links to the canonical page of its first verse.',
+    '',
+    ...passageLines(),
     '',
     '## Surahs',
     '',
