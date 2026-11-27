@@ -18,6 +18,8 @@ import { SITE_TWITTER_IMAGE, buildLocalizedPageMetadata } from '@/lib/seo/locali
 import { SITE_NAME } from '@/lib/seo/site';
 
 import { HomePageClient } from './(features)/home/components/HomePageClient';
+import { JuzGridStaticServer } from './(features)/home/components/JuzGridStaticServer';
+import { PopularVerses } from './(features)/home/components/PopularVerses';
 import { SurahGridStaticServer } from './(features)/home/components/SurahGridStaticServer';
 import { HeaderVisibilityProvider } from './(features)/layout/context/HeaderVisibilityContext';
 
@@ -71,7 +73,12 @@ export default async function Page({ params }: HomePageProps): Promise<React.JSX
       <ModernLayout>
         {/* Mobile bottom navigation is OK on home; desktop rail stays hidden. */}
         <Navigation pathnameOverride="/" />
-        <HomePageClient initialChapters={chapters} initialVerses={versesOfDay}>
+        <HomePageClient
+          initialChapters={chapters}
+          initialVerses={versesOfDay}
+          juzGrid={<JuzGridStaticServer locale={locale} />}
+          popularVerses={<PopularVerses locale={locale} />}
+        >
           <SurahGridStaticServer chapters={chapters} locale={locale} />
         </HomePageClient>
       </ModernLayout>

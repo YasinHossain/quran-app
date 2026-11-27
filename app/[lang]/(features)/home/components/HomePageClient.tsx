@@ -25,6 +25,10 @@ interface HomePageClientProps {
   initialVerses?: Verse[] | undefined;
   /** Server-rendered Surah grid (children) */
   children?: React.ReactNode;
+  /** Server-rendered Juz grid, shown by the Juz tab (always present in the server HTML) */
+  juzGrid?: React.ReactNode;
+  /** Server-rendered "Popular verses" links, shown under the Verse of the Day */
+  popularVerses?: React.ReactNode;
 }
 
 /**
@@ -46,6 +50,8 @@ export const HomePageClient = memo(function HomePageClient({
   initialChapters,
   initialVerses,
   children,
+  juzGrid,
+  popularVerses,
 }: HomePageClientProps) {
   return (
     <div
@@ -80,10 +86,16 @@ export const HomePageClient = memo(function HomePageClient({
           <div className="w-full mx-auto mt-12 md:mt-14 -mb-4 md:-mb-6">
             <HomeQuickLinks />
           </div>
+
+          {popularVerses && (
+            <div className="w-full mt-10 md:mt-12 px-2 sm:px-3 lg:px-0">{popularVerses}</div>
+          )}
         </main>
 
         {/* Tabs section with server-rendered grid as children */}
-        <HomeTabsClient initialChapters={initialChapters}>{children}</HomeTabsClient>
+        <HomeTabsClient initialChapters={initialChapters} juzGrid={juzGrid}>
+          {children}
+        </HomeTabsClient>
 
         {/* Footer with beta notice and legal links */}
         <HomeFooter />
