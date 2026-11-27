@@ -1,4 +1,9 @@
-import { buildTafsirExcerpt, buildVerseMetadataText } from '@/lib/seo/verseMetadata';
+import {
+  buildTafsirExcerpt,
+  buildVerseMetadataText,
+  getVersePassageHints,
+} from '@/lib/seo/verseMetadata';
+import { getPassageForVerseKey } from '@/lib/seo/wellKnownPassages';
 
 const AYAT_AL_KURSI =
   'Allāh - there is no deity except Him, the Ever-Living,<sup foot_note=196031>1</sup> the Self-Sustaining.<sup foot_note=196030>2</sup> Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission?';
@@ -93,6 +98,46 @@ describe('buildVerseMetadataText', () => {
       description:
         'Read Surah Ya-Sin 36:45 with Arabic text, transliteration, translation and tafsir on Al Quran.',
     });
+  });
+});
+
+describe('verse metadata for well-known passages', () => {
+  it('leads an English named verse with the most-searched spelling and drops the snippet', () => {
+    const { title, description } = buildVerseMetadataText({
+      surahName: 'Surah Al-Baqarah',
+      verseKey: '2:255',
+      leadText: AYAT_AL_KURSI,
+      passage: getVersePassageHints(getPassageForVerseKey('2:255'), 'en'),
+    });
+
+    expect(title).toBe('Ayatul Kursi (Ayat al-Kursi) – Surah Al-Baqarah 2:255');
+    expect(description.startsWith('Ayatul Kursi (Ayat al-Kursi) – Allāh - there is no')).toBe(true);
+    expect(description.length).toBeLessThanOrEqual(160);
+  });
+
+  it('uses the localized name with localized and Western digits', () => {
+    const { title, description } = buildVerseMetadataText({
+      surahName: 'সূরা আল-বাকারা',
+      verseKey: '2:255',
+      leadText: 'আল্লাহ, তিনি ছাড়া কোনো ইলাহ নেই',
+      locale: 'bn',
+      passage: getVersePassageHints(getPassageForVerseKey('2:255'), 'bn'),
+    });
+
+    expect(title).toBe('আয়াতুল কুরসি – সূরা আল-বাকারা ২:২৫৫ (2:255)');
+    expect(description.startsWith('আয়াতুল কুরসি – আল্লাহ')).toBe(true);
+  });
+
+  it('keeps the title of a phrase verse and mentions the phrase in the description', () => {
+    const { title, description } = buildVerseMetadataText({
+      surahName: 'Surah Al-Baqarah',
+      verseKey: '2:156',
+      leadText: 'Who, when disaster strikes them, say, "Indeed we belong to Allāh"',
+      passage: getVersePassageHints(getPassageForVerseKey('2:156'), 'en'),
+    });
+
+    expect(title).toBe('Surah Al-Baqarah 2:156 – Who, when disaster strikes them, say…');
+    expect(description).toMatch(/^Contains the phrase “Inna lillahi wa inna ilayhi raji'un”\. Who/);
   });
 });
 

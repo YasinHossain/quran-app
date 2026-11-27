@@ -20,7 +20,7 @@ import {
 import { hasFullTextTransliteration } from '@/lib/seo/fullTextTransliteration';
 import { buildLocalizedPageMetadata, localizedUrl } from '@/lib/seo/localizedMetadata';
 import { SITE_NAME } from '@/lib/seo/site';
-import { resolveSurahParam } from '@/lib/seo/surahSlugs';
+import { getSurahSearchSpelling, resolveSurahParam } from '@/lib/seo/surahSlugs';
 
 import type { UiLanguageCode } from '@/app/shared/i18n/uiLanguages';
 import type { Chapter } from '@/types';
@@ -163,22 +163,32 @@ export async function generateMetadata({ params }: SurahPageProps): Promise<Meta
     getServerTranslator(locale),
     Number.isFinite(surahId) ? getChapterServer(surahId) : Promise.resolve(undefined),
   ]);
-  const title = chapter
-    ? translator.t(
-        hasFullTextTransliteration(surahId) ? 'seo_surah_title_transliteration' : 'seo_surah_title',
-        {
-          name: translator.chapterName(chapter),
-          number: surahId,
-        }
-      )
-    : translator.t('seo_surah_name', { name: rawId });
-
   return buildLocalizedPageMetadata({
     path,
     locale,
-    title,
+    title: buildSurahTitle(translator, chapter, surahId),
     description: buildSurahDescription(translator, chapter, rawId, surahId),
   });
+}
+
+/**
+ * `Surah Ya-Sin (Yaseen, Yasin) 36 – Arabic, English Translation & Audio`. Only English titles add
+ * the search spelling (`SURAH_SEARCH_SPELLINGS`); other languages keep their own wording.
+ */
+function buildSurahTitle(
+  translator: ServerTranslator,
+  chapter: Chapter | undefined,
+  surahId: number
+): string {
+  if (!chapter) return translator.t('seo_surah_name', { name: String(surahId) });
+  const name = translator.chapterName(chapter);
+  const base = hasFullTextTransliteration(surahId)
+    ? 'seo_surah_title_transliteration'
+    : 'seo_surah_title';
+  const spelling = translator.locale === 'en' ? getSurahSearchSpelling(surahId, name) : undefined;
+  return spelling
+    ? translator.t(`${base}_spelling`, { name, spelling, number: surahId })
+    : translator.t(base, { name, number: surahId });
 }
 
 /**

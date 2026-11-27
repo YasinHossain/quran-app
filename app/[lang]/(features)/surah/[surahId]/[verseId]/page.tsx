@@ -37,7 +37,17 @@ import { buildLocalizedPageMetadata, localizedUrl } from '@/lib/seo/localizedMet
 import { SITE_NAME } from '@/lib/seo/site';
 import { resolveSurahParam } from '@/lib/seo/surahSlugs';
 import { cleanTranslationText } from '@/lib/seo/tafsirMetadata';
-import { buildTafsirExcerpt, buildVerseMetadataText } from '@/lib/seo/verseMetadata';
+import {
+  buildTafsirExcerpt,
+  buildVerseMetadataText,
+  getVersePassageHints,
+} from '@/lib/seo/verseMetadata';
+import {
+  getPassageAllNames,
+  getPassageNames,
+  getPassagesForVerse,
+  type WellKnownPassage,
+} from '@/lib/seo/wellKnownPassages';
 import { localizeDigits } from '@/lib/text/localizeNumbers';
 
 import { VerseContextPanel } from './components/VerseContextPanel';
@@ -117,6 +127,10 @@ const localKey = (address: VerseAddress, locale: UiLanguageCode): string =>
 const surahTitle = (translator: ServerTranslator, chapter: Chapter): string =>
   translator.t('seo_surah_name', { name: translator.chapterName(chapter) });
 
+/** The well-known passage (name or phrase) this verse belongs to, if any. */
+const versePassage = (address: VerseAddress): WellKnownPassage | undefined =>
+  getPassagesForVerse(address.surahId, address.verseId)[0];
+
 /** Text that leads the title/description: the first translation, or the Arabic text. */
 const leadText = (verse: VersePageVerse | undefined): string | undefined =>
   verse ? (verse.translations[0]?.html ?? verse.arabic) : undefined;
@@ -131,12 +145,14 @@ export async function generateMetadata({ params }: VersePageProps): Promise<Meta
     loadVerses(resolved, locale).then((verses) => verses.verse),
   ]);
 
+  const templates = getVerseMetadataTemplates(translator);
   const { title, description } = buildVerseMetadataText({
     surahName: surahTitle(translator, chapter),
     verseKey,
     leadText: leadText(verse),
-    templates: getVerseMetadataTemplates(translator),
+    templates,
     locale,
+    passage: getVersePassageHints(versePassage(address), locale, templates),
   });
 
   return buildLocalizedPageMetadata({
@@ -153,8 +169,9 @@ function buildVerseJsonLd(input: {
   address: VerseAddress;
   heading: string;
   verse: VersePageVerse;
+  passage: WellKnownPassage | undefined;
 }): Array<Record<string, unknown>> {
-  const { translator, chapter, address, heading, verse } = input;
+  const { translator, chapter, address, heading, verse, passage } = input;
   const { locale } = translator;
   const surahUrl = localizedUrl(buildSurahRoute(address.surahId), locale);
   const verseUrl = localizedUrl(buildVerseRoute(address.surahId, address.verseId), locale);
@@ -175,6 +192,7 @@ function buildVerseJsonLd(input: {
       '@context': 'https://schema.org',
       '@type': 'CreativeWork',
       name: heading,
+      ...(passage?.kind === 'name' ? { alternateName: getPassageAllNames(passage, locale) } : {}),
       url: verseUrl,
       inLanguage: 'ar',
       text: verse.arabic,
@@ -450,6 +468,98 @@ function VerseMeta({
   );
 }
 
+const passageLabelClass = 'font-semibold text-accent';
+
+/**
+ * The name a verse is known by ("Known as Ayat al-Kursi · Ayatul Kursi"), or the famous phrase it
+ * contains, under the H1. Server-rendered so search engines see the same names as the title. A
+ * passage of several verses shows the verse's position and links to the others.
+ */
+function VersePassageNote({
+  translator,
+  address,
+  passage,
+}: {
+  translator: ServerTranslator;
+  address: VerseAddress;
+  passage: WellKnownPassage | undefined;
+}): React.JSX.Element | null {
+  if (!passage) return null;
+  const { locale } = translator;
+  const boxClass =
+    'flex flex-wrap items-center gap-x-2 gap-y-1 self-start rounded-lg bg-accent/10 px-3 py-1.5 text-sm leading-relaxed text-foreground';
+
+  if (passage.kind === 'phrase') {
+    const latin = getPassageNames(passage, 'en').primary;
+    const arabic = getPassageNames(passage, 'ar').primary;
+    return (
+      <p data-slot="verse-passage" data-passage-id={passage.id} className={boxClass}>
+        <span className={passageLabelClass}>{translator.t('verse_page_contains_phrase')}</span>
+        {/* Arabic in Latin script reads left to right in every UI language. */}
+        <span lang="ar-Latn" dir="ltr" className="italic">
+          {latin}
+        </span>
+        <span aria-hidden="true" className="opacity-50">
+          ·
+        </span>
+        <span lang="ar" dir="rtl" className="text-base">
+          {arabic}
+        </span>
+      </p>
+    );
+  }
+
+  const { primary, variants = [], titleLead } = getPassageNames(passage, locale);
+  const otherNames = [...new Set([...(titleLead ? [titleLead] : []), ...variants])].filter(
+    (name) => name !== primary
+  );
+  const total = passage.lastVerse - passage.firstVerse + 1;
+  const others = Array.from({ length: total }, (_, i) => passage.firstVerse + i).filter(
+    (verseId) => verseId !== address.verseId
+  );
+
+  return (
+    <p data-slot="verse-passage" data-passage-id={passage.id} className={boxClass}>
+      <span className={passageLabelClass}>{translator.t('verse_page_known_as')}</span>
+      <span>
+        <span className="font-medium">{primary}</span>
+        {total > 1 ? (
+          <span className="ms-1 text-muted">
+            {translator.t('verse_page_passage_part', {
+              current: localizeDigits(String(address.verseId - passage.firstVerse + 1), locale),
+              total: localizeDigits(String(total), locale),
+            })}
+          </span>
+        ) : null}
+      </span>
+      {otherNames.map((name) => (
+        <span key={name} className="flex items-center gap-x-2">
+          <span aria-hidden="true" className="opacity-50">
+            ·
+          </span>
+          {name}
+        </span>
+      ))}
+      {others.map((verseId) => {
+        const target = { surahId: address.surahId, verseId };
+        return (
+          <Link
+            key={verseId}
+            href={localizeHref(buildVerseRoute(address.surahId, verseId), locale)}
+            aria-label={translator.t('verse_page_passage_other', {
+              verseKey: localKey(target, locale),
+            })}
+            className="relative inline-flex items-center gap-0.5 rounded-md bg-surface py-0.5 after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] pe-1.5 ps-2 font-medium text-accent transition-colors hover:bg-interactive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {localKey(target, locale)}
+            <ChevronRightIcon size={14} aria-hidden="true" className="rtl:rotate-180" />
+          </Link>
+        );
+      })}
+    </p>
+  );
+}
+
 /** Neighbouring verses (same surah) with the current one highlighted. Each verse carries both its
  * translation and its Arabic text; the panel's switch only changes which one is visible. */
 function VerseContext({
@@ -567,7 +677,8 @@ export default async function VersePage({ params }: VersePageProps): Promise<Rea
     href: localizeHref(buildSurahRoute(address.surahId, { startVerse: address.verseId }), locale),
     label: translator.t('verse_page_read_surah', { surah: surahName }),
   };
-  const jsonLd = buildVerseJsonLd({ translator, chapter, address, heading, verse });
+  const passage = versePassage(address);
+  const jsonLd = buildVerseJsonLd({ translator, chapter, address, heading, verse, passage });
 
   return (
     <main
@@ -584,6 +695,7 @@ export default async function VersePage({ params }: VersePageProps): Promise<Rea
           <h1 className="text-xl font-bold sm:text-2xl">{heading}</h1>
           <VerseMeta translator={translator} chapter={chapter} verse={verse} />
         </div>
+        <VersePassageNote translator={translator} address={address} passage={passage} />
       </header>
 
       {/* Mobile: one column in DOM order. Desktop: the context list becomes a side column spanning

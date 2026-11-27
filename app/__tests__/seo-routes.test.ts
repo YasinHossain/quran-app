@@ -114,7 +114,9 @@ describe('SEO routes', () => {
   it('gives English pages an unprefixed self canonical and hreflang for every language', async () => {
     const metadata = await surahMetadata('ya-sin');
 
-    expect(metadata.title).toBe('Surah Ya-Sin (36)');
+    expect(metadata.title).toBe(
+      'Surah Ya-Sin (Yaseen, Yasin) 36 – Arabic, English Translation & Audio'
+    );
     expect(metadata.alternates?.canonical).toBe(`${BASE}/surah/ya-sin`);
     expect(metadata.alternates?.languages).toEqual({
       en: `${BASE}/surah/ya-sin`,
@@ -139,6 +141,18 @@ describe('SEO routes', () => {
       expect(shortSurah.title).toMatch(/ – Arabic, Transliteration & English Translation$/);
       expect(shortSurah.description).toContain('Arabic text with transliteration and translation');
     }
+
+    // Surahs without a curated search spelling keep the plain name (the mock names every surah
+    // Ya-Sin; matching names are covered in lib/seo/__tests__/wellKnownPassages.test.ts).
+    expect((await surahMetadata('al-mursalat')).title).toBe(
+      'Surah Ya-Sin 77 – Arabic, English Translation & Audio'
+    );
+    expect((await surahMetadata('an-naba')).title).toBe(
+      'Surah Ya-Sin 78 – Arabic, Transliteration & English Translation'
+    );
+    expect((await surahMetadata('al-fatihah')).title).toBe(
+      'Surah Ya-Sin (Fatiha) 1 – Arabic, Transliteration & English Translation'
+    );
 
     // Localized titles are unchanged (no English wording falls through).
     mockUiLanguage = 'bn';
@@ -315,26 +329,38 @@ describe('SEO routes', () => {
       generateVerseMetadata({ params: routeParams({ surahId, verseId }) });
 
     it('leads the title with the translation and self-canonicalizes', async () => {
-      const metadata = await verseMetadata('al-baqarah', '255');
+      const metadata = await verseMetadata('al-baqarah', '254');
 
-      expect(metadata.title).toBe('Surah Al-Baqarah 2:255 – Allāh - there is no deity except Him…');
+      expect(metadata.title).toBe('Surah Al-Baqarah 2:254 – Allāh - there is no deity except Him…');
       expect(metadata.description).toMatch(/^Allāh - there is no deity except Him/);
-      expect(metadata.alternates?.canonical).toBe(`${BASE}/surah/al-baqarah/255`);
+      expect(metadata.alternates?.canonical).toBe(`${BASE}/surah/al-baqarah/254`);
       expect(metadata.alternates?.languages).toMatchObject({
-        bn: `${BASE}/bn/surah/al-baqarah/255`,
-        'x-default': `${BASE}/surah/al-baqarah/255`,
+        bn: `${BASE}/bn/surah/al-baqarah/254`,
+        'x-default': `${BASE}/surah/al-baqarah/254`,
       });
       expect(Object.keys(metadata.alternates?.languages ?? {})).toHaveLength(
         INDEXABLE_LANGUAGES.length + 1
       );
     });
 
+    it('leads a named verse with its name and keeps the canonical', async () => {
+      const metadata = await verseMetadata('al-baqarah', '255');
+      expect(metadata.title).toBe('Ayatul Kursi (Ayat al-Kursi) – Surah Al-Baqarah 2:255');
+      expect(metadata.description).toMatch(/^Ayatul Kursi \(Ayat al-Kursi\) – Allāh/);
+      expect(metadata.alternates?.canonical).toBe(`${BASE}/surah/al-baqarah/255`);
+
+      mockUiLanguage = 'ur';
+      const urdu = await verseMetadata('al-baqarah', '255');
+      expect(urdu.title).toMatch(/^آیت الکرسی – سورۃ .+ ۲:۲۵۵ \(2:255\)$/);
+      expect(urdu.alternates?.canonical).toBe(`${BASE}/ur/surah/al-baqarah/255`);
+    });
+
     it('localizes the title and canonical', async () => {
       mockUiLanguage = 'bn';
-      const metadata = await verseMetadata('al-baqarah', '255');
+      const metadata = await verseMetadata('al-baqarah', '254');
 
-      expect(metadata.title).toMatch(/^সূরা .+ ২:২৫৫ \(2:255\) – Allāh/);
-      expect(metadata.alternates?.canonical).toBe(`${BASE}/bn/surah/al-baqarah/255`);
+      expect(metadata.title).toMatch(/^সূরা .+ ২:২৫৪ \(2:254\) – Allāh/);
+      expect(metadata.alternates?.canonical).toBe(`${BASE}/bn/surah/al-baqarah/254`);
     });
 
     it('fails (5xx, not cached) instead of a generic title when the verse cannot be loaded', async () => {

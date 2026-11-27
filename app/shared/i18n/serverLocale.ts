@@ -129,5 +129,7 @@ export function getVerseMetadataTemplates(translator: ServerTranslator): VerseMe
     descriptionFallback: translator.t('seo_verse_description_fallback'),
     tail: translator.t('seo_verse_description_tail'),
     tailShort: translator.t('seo_verse_description_tail_short'),
+    titleNamed: translator.t('seo_verse_title_named'),
+    descriptionPhrase: translator.t('seo_verse_description_phrase'),
   };
 }
