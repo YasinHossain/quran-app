@@ -15,9 +15,9 @@ import type { ITafsirRepository } from '@/src/domain/repositories/ITafsirReposit
 import type { Surah, Verse } from '@/types';
 
 const CHAPTERS = [
-  { id: 1, verses_count: 7 },
-  { id: 2, verses_count: 286 },
-  { id: 114, verses_count: 6 },
+  { id: 1, verses_count: 7, name_simple: 'Al-Fatihah' },
+  { id: 2, verses_count: 286, name_simple: 'Al-Baqarah' },
+  { id: 114, verses_count: 6, name_simple: 'An-Nas' },
 ];
 
 jest.mock('@/lib/api/server', () => ({
@@ -132,11 +132,52 @@ test('previous link points to previous verse', () => {
   expect(prevLink).toHaveAttribute('href', '/tafsir/al-fatihah/7');
 });
 
+interface ClientProps {
+  heading: string;
+  surahId: string;
+  ayahId: string;
+  initialPrev: { surahId: string; ayahId: number } | null;
+  initialNext: { surahId: string; ayahId: number } | null;
+}
+
+/** The page is a fragment: the BreadcrumbList script, then the client component. */
+const renderServerPage = async (lang: string, surahId: string, ayahId: string) => {
+  const fragment = await TafsirVersePage({
+    params: Promise.resolve({ lang, surahId, ayahId }),
+  });
+  const [script, client] = fragment.props.children as [
+    { props: { dangerouslySetInnerHTML: { __html: string } } },
+    { props: ClientProps },
+  ];
+  return {
+    props: client.props,
+    jsonLd: JSON.parse(script.props.dangerouslySetInnerHTML.__html) as {
+      itemListElement: Array<{ position: number; name: string; item: string }>;
+    },
+  };
+};
+
+describe('server-rendered heading and breadcrumbs', () => {
+  test('names the tafsir and the verse, with a BreadcrumbList ending on this page', async () => {
+    const { props, jsonLd } = await renderServerPage('en', 'al-baqarah', '2');
+    expect(props.heading).toBe('Tafsir of Surah Al-Baqarah 2:2');
+    expect(jsonLd.itemListElement.map((c) => c.position)).toEqual([1, 2, 3, 4, 5]);
+    expect(jsonLd.itemListElement.at(-1)).toMatchObject({
+      name: 'Tafsir of Surah Al-Baqarah 2:2',
+      item: expect.stringMatching(/\/tafsir\/al-baqarah\/2$/),
+    });
+  });
+
+  test('localized pages use localized URLs and digits', async () => {
+    const { props, jsonLd } = await renderServerPage('bn', 'al-baqarah', '2');
+    expect(props.heading).toContain('২:২');
+    expect(jsonLd.itemListElement.at(-1)?.item).toContain('/bn/tafsir/al-baqarah/2');
+  });
+});
+
 describe('server-rendered neighbours', () => {
   const neighbours = async (surahId: string, ayahId: string) => {
-    const element = await TafsirVersePage({
-      params: Promise.resolve({ lang: 'en', surahId, ayahId }),
-    });
+    const element = await renderServerPage('en', surahId, ayahId);
     const { initialPrev, initialNext } = element.props;
     render(
       <AyahNavigation

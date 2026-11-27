@@ -36,7 +36,11 @@ const readTemplates = (i18n: I18n): TafsirMetadataTemplates => {
 };
 
 /** Same surah name as `ServerTranslator.chapterName`: English keeps the API's `name_simple`. */
-const readChapterName = (i18n: I18n, surahId: string, simpleName: string | undefined): string => {
+export const readChapterName = (
+  i18n: I18n,
+  surahId: string,
+  simpleName: string | undefined
+): string => {
   const names = readResource(i18n, 'surah_names') as Record<string, string> | undefined;
   const localized = names?.[surahId];
   return (i18n.language === 'en' ? simpleName : localized) ?? localized ?? surahId;
