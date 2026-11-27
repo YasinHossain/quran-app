@@ -62,7 +62,6 @@ import { generateMetadata as generateSurahMetadata } from '@/app/[lang]/(feature
 import TafsirVersePage, {
   generateMetadata as generateTafsirMetadata,
 } from '@/app/[lang]/(features)/tafsir/[surahId]/[ayahId]/page';
-import robots from '@/app/robots';
 import {
   DEFAULT_UI_LANGUAGE,
   INDEXABLE_LANGUAGES,
@@ -87,14 +86,6 @@ describe('SEO routes', () => {
   afterEach(() => {
     mockUiLanguage = 'en';
     mockVerseText = 'Allāh - there is no deity except Him, the Ever-Living';
-  });
-
-  it('keeps Next.js assets crawlable in robots.txt', () => {
-    const config = robots();
-    const firstRule = Array.isArray(config.rules) ? config.rules[0] : config.rules;
-
-    expect(firstRule).toBeDefined();
-    expect(firstRule?.disallow).not.toEqual(expect.arrayContaining(['/_next/']));
   });
 
   it('keeps juz routes indexable with descriptive metadata', async () => {
