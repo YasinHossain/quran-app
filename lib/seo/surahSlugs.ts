@@ -309,6 +309,58 @@ export const COMMON_SPELLINGS: Readonly<Record<string, number>> = {
   naas: 114,
 };
 
+/**
+ * The spelling people type most when searching for a surah ("surah yasin", "surah fatiha"),
+ * curated from observed Google and Bing searches. English surah titles add it in parentheses when it is a
+ * different word from the display name (see `getSurahSearchSpelling`). Every value also resolves
+ * to its surah through `resolveSurahParam`.
+ */
+export const SURAH_SEARCH_SPELLINGS: Readonly<Record<number, string | ReadonlyArray<string>>> = {
+  1: 'Fatiha',
+  2: 'Baqarah',
+  18: 'Kahf',
+  36: ['Yaseen', 'Yasin'], // the only surah with two: both are searched heavily (Bing, Nov 2026)
+  55: 'Rahman',
+  56: 'Waqiah',
+  67: 'Mulk',
+  93: 'Duha',
+  94: 'Inshirah', // also "Sharh", which matches the display name Ash-Sharh
+  96: 'Alaq', // also "Iqra"
+  99: 'Zalzalah',
+  102: 'Takathur',
+  103: 'Asr',
+  106: 'Quraish',
+  107: 'Maun',
+  108: 'Kausar', // also "Kawthar", which matches the display name Al-Kawthar
+  109: 'Kafirun',
+  110: 'Nasr',
+  111: 'Lahab', // also "Masad", which matches the display name Al-Masad
+  112: 'Ikhlas',
+  113: 'Falaq',
+  114: 'Nas',
+};
+
+/** `Al-Waqi'ah` -> `waqi'ah`: lower case without the article; hyphens and apostrophes stay. */
+const titleWordKey = (name: string): string =>
+  name
+    .toLowerCase()
+    .replace(/^(?:adh|ash|ath|al|an|ar|as|at|az|ad)-/, '')
+    .replace(/[\u2018\u2019`]/g, "'")
+    .trim();
+
+/**
+ * The search spelling(s) of surah `id` that read differently from `displayName`, joined for a
+ * title (Ya-Sin -> `Yaseen, Yasin`, Al-Waqi'ah -> `Waqiah`), else `undefined` (Al-Mulk).
+ */
+export function getSurahSearchSpelling(id: number, displayName: string): string | undefined {
+  const entry = SURAH_SEARCH_SPELLINGS[id];
+  if (!entry) return undefined;
+  const spellings = (typeof entry === 'string' ? [entry] : entry).filter(
+    (spelling) => titleWordKey(spelling) !== titleWordKey(displayName)
+  );
+  return spellings.length ? spellings.join(', ') : undefined;
+}
+
 function buildAliasIndex(): ReadonlyMap<string, number> {
   const owners = new Map<string, Set<number>>();
   const add = (key: string, id: number): void => {

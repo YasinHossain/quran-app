@@ -122,6 +122,13 @@ describe('proxy canonical surah slugs', () => {
     ['/tafsir/2/255/', '/tafsir/al-baqarah/255'],
     ['/about/', '/about'],
     ['/bn/juz/2/', '/bn/juz/2'],
+    ['/ayatul-kursi', '/surah/al-baqarah/255'],
+    ['/bn/ayatul-kursi', '/bn/surah/al-baqarah/255'],
+    ['/en/ayat-al-kursi', '/surah/al-baqarah/255'],
+    ['/ur/ayat-ul-kursi/', '/ur/surah/al-baqarah/255'],
+    ['/ayat-e-karima', '/surah/al-anbya/87'],
+    ['/amana-rasul?ref=x', '/surah/al-baqarah/285?ref=x'],
+    ['/hi/ayat-an-nur', '/hi/surah/an-nur/35'],
   ])('redirects %s in one hop to %s', (path, target) => {
     const response = proxy(request(path));
 
@@ -149,6 +156,8 @@ describe('proxy canonical surah slugs', () => {
     '/bn/juz/2',
     '/page/2',
     '/search',
+    '/bismillah', // phrases have no alias
+    '/ayatul-kursi/1',
   ])('leaves %s alone', (path) => {
     const response = proxy(request(path));
 
@@ -181,6 +190,8 @@ describe('proxy canonical surah slugs', () => {
     ['/surah/yaseen', { 'accept-language': 'ur-PK,ur;q=0.9' }, '/ur/surah/ya-sin'],
     ['/tafsir/2/255', { 'accept-language': 'ar' }, '/ar/tafsir/al-baqarah/255'],
     ['/about/', { cookie: 'ui-language=hi' }, '/hi/about'],
+    ['/ayatul-kursi', { cookie: 'ui-language=bn' }, '/bn/surah/al-baqarah/255'],
+    ['/ayat-e-karima', { 'accept-language': 'ur-PK,ur;q=0.9' }, '/ur/surah/al-anbya/87'],
   ])(
     'sends %s with a language preference straight to its localized canonical URL',
     (path, headers, target) => {
