@@ -4,12 +4,15 @@
  *
  * The key file is served at https://appquran.com/64a6b60346f4c880149e28cb2fd090a8.txt (public/64a6b60346f4c880149e28cb2fd090a8.txt).
  *
- * Usage:
- *   npm run seo:indexnow -- https://appquran.com/surah/1 https://appquran.com/tafsir/1/1
- *   npm run seo:indexnow -- --sitemap            # all <loc> entries of /sitemap.xml (follows sitemap indexes)
- *   npm run seo:indexnow -- --sitemap --dry-run  # print the payload(s) without submitting
+ * Routine use: submit only the URLs that were added or changed.
+ *   npm run seo:indexnow -- https://appquran.com/surah/al-fatihah https://appquran.com/tafsir/al-fatihah/1
+ *   npm run seo:indexnow -- --file changed-urls.txt   # one URL per line; blank lines and #comments ignored
+ *   npm run seo:indexnow -- --file changed-urls.txt --dry-run   # print the payload without submitting
  *
- * Submit after a deploy that adds or changes many URLs. URLs are sent in batches of <= 10,000.
+ * Rare: --sitemap submits every <loc> of /sitemap.xml (follows sitemap indexes). Submitting the whole
+ * sitemap puts the host in Bing's "IndexNow batch mode", so keep it for exceptional full resubmits.
+ *
+ * URLs are sent in batches of <= 10,000.
  */
 
 const HOST = 'appquran.com';
@@ -19,10 +22,24 @@ const ENDPOINT = 'https://api.indexnow.org/indexnow';
 const SITEMAP_URL = `https://${HOST}/sitemap.xml`;
 const BATCH_SIZE = 10000;
 
+import { readFileSync } from 'node:fs';
+
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const useSitemap = args.includes('--sitemap');
-const explicitUrls = args.filter((a) => !a.startsWith('--'));
+const fileIndex = args.indexOf('--file');
+const filePath = fileIndex === -1 ? undefined : args[fileIndex + 1];
+if (fileIndex !== -1 && (!filePath || filePath.startsWith('--'))) {
+  console.error('--file needs a path.');
+  process.exit(1);
+}
+const fileUrls = filePath
+  ? readFileSync(filePath, 'utf8')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#'))
+  : [];
+const explicitUrls = args.filter((a, i) => !a.startsWith('--') && i !== fileIndex + 1);
 
 async function collectSitemapUrls(url, seen = new Set()) {
   if (seen.has(url)) return [];
@@ -40,12 +57,12 @@ async function collectSitemapUrls(url, seen = new Set()) {
 }
 
 async function main() {
-  let urls = [...explicitUrls];
+  let urls = [...explicitUrls, ...fileUrls];
   if (useSitemap) urls.push(...(await collectSitemapUrls(SITEMAP_URL)));
   urls = [...new Set(urls)];
 
   if (urls.length === 0) {
-    console.error('No URLs. Pass URLs as arguments or use --sitemap.');
+    console.error('No URLs. Pass URLs as arguments or use --file <list>.');
     process.exit(1);
   }
   const offHost = urls.filter((u) => new URL(u).hostname !== HOST);
