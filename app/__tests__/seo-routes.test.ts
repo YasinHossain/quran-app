@@ -157,22 +157,29 @@ describe('SEO routes', () => {
     // Localized titles are unchanged (no English wording falls through).
     mockUiLanguage = 'bn';
     const bengali = await surahMetadata('al-alaq');
-    expect(bengali.title).toMatch(/^সূরা .+ \(96\)$/);
+    expect(bengali.title).toMatch(/^সূরা .+ \(96\) – আরবি, বাংলা অনুবাদ ও অডিও$/);
+
+    // Arabic names the Latin transliteration only where the page shows it.
+    mockUiLanguage = 'ar';
+    expect((await surahMetadata('al-fatihah')).title).toMatch(
+      /^سورة .+ مكتوبة بالتشكيل وبالحروف اللاتينية \(1\)$/
+    );
+    expect((await surahMetadata('al-baqarah')).title).not.toMatch(/اللاتينية/);
   });
 
   it.each([
-    ['bn', 'সূরা', 'মাক্কী'],
-    ['ur', 'سورۃ', 'مکی'],
-    ['ar', 'سورة', 'مكية'],
-    ['hi', 'सूरह', 'मक्की'],
+    ['bn', 'সূরা {name} (36) – আরবি, বাংলা অনুবাদ ও অডিও', 'মাক্কী'],
+    ['ur', 'سورۃ {name} (36) – عربی متن، اردو ترجمہ اور آڈیو', 'مکی'],
+    ['ar', 'سورة {name} مكتوبة كاملة بالتشكيل (36) – قراءة واستماع', 'مكية'],
+    ['hi', 'सूरह {name} (36) – अरबी, हिंदी अनुवाद और ऑडियो', 'मक्की'],
   ])(
     'gives /%s pages a self canonical and localized title',
-    async (code, surahWord, revelation) => {
+    async (code, titlePattern, revelation) => {
       mockUiLanguage = code;
       const metadata = await surahMetadata('ya-sin');
       const { surah_names: surahNames } = (await import(`@/public/locales/${code}/common.json`))
         .default as { surah_names: Record<string, string> };
-      const title = `${surahWord} ${surahNames['36']} (36)`;
+      const title = titlePattern.replace('{name}', surahNames['36'] ?? '');
 
       expect(metadata.alternates?.canonical).toBe(`${BASE}/${code}/surah/ya-sin`);
       expect(metadata.alternates?.canonical).not.toContain('__uiLanguage');
