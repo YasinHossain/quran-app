@@ -43,7 +43,7 @@ export async function PopularVerses({ locale }: PopularVersesProps): Promise<Rea
       >
         {t('home_popular_verses')}
       </h2>
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 list-none p-0 m-0">
+      <ul className="grid grid-cols-2 gap-2 lg:grid-cols-3 list-none p-0 m-0">
         {passages.map((passage) => {
           const { primary } = getPassageNames(passage, locale);
           const href = localizeHref(buildVerseRoute(passage.surah, passage.firstVerse), locale);
@@ -52,12 +52,12 @@ export async function PopularVerses({ locale }: PopularVersesProps): Promise<Rea
               <Link
                 href={href}
                 prefetch={false}
-                className="group flex min-h-touch flex-col justify-center gap-0.5 rounded-2xl border border-border bg-surface px-4 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="group flex min-h-touch flex-col justify-center gap-0.5 rounded-2xl border border-border bg-surface px-3 py-2 sm:px-4 sm:py-2.5 transition-colors hover:border-accent/40 hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="font-semibold text-content-primary group-hover:text-accent">
+                <span className="text-sm font-semibold leading-snug text-content-primary group-hover:text-accent sm:text-base">
                   {primary}
                 </span>
-                <span className="text-sm text-content-secondary">
+                <span className="text-xs text-content-secondary sm:text-sm">
                   {surahName(passage.surah)} <bdi dir="ltr">{formatVerseKey(passage, locale)}</bdi>
                 </span>
               </Link>
