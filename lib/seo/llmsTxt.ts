@@ -1,7 +1,11 @@
 import { DEFAULT_UI_LANGUAGE, INDEXABLE_LANGUAGES } from '@/app/shared/i18n/languageRegistry';
 import { absoluteUrl, getSiteUrl, SITE_NAME } from '@/lib/seo/site';
 import { SURAH_SLUGS } from '@/lib/seo/surahSlugs';
-import { getPassagePath, getWellKnownPassagesByKind } from '@/lib/seo/wellKnownPassages';
+import {
+  getPassageAllNames,
+  getPassagePath,
+  getWellKnownPassagesByKind,
+} from '@/lib/seo/wellKnownPassages';
 
 /**
  * Body of `/llms.txt` (https://llmstxt.org), built from the surah slugs and language registry.
@@ -49,7 +53,7 @@ const rangeLabel = (surah: number, first: number, last: number): string =>
 
 function passageLines(): string[] {
   return getWellKnownPassagesByKind('name').map((passage) => {
-    const { primary = passage.id, variants = [] } = passage.names.en ?? {};
+    const [primary, ...variants] = getPassageAllNames(passage, 'en');
     const range = rangeLabel(passage.surah, passage.firstVerse, passage.lastVerse);
     const also = variants.length ? `; also ${variants.join(', ')}` : '';
     return `- [${primary}](${absoluteUrl(getPassagePath(passage))}): ${range}${also}`;

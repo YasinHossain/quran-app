@@ -20,6 +20,7 @@ import {
   getPassageByAlias,
   getPassageForVerseKey,
   getPassagesForVerse,
+  getPassageVisibleNames,
 } from '@/lib/seo/wellKnownPassages';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -112,14 +113,30 @@ describe('well-known passage lookups', () => {
     expect(getPassageForVerseKey('nope')).toBeUndefined();
   });
 
-  it('lists the display name first, then every search spelling once', () => {
+  it('shows distinct names on the page and keeps spelling variants for JSON-LD only', () => {
     const kursi = getPassageByAlias('ayatul-kursi');
+    const karima = getPassageByAlias('ayat-e-karima');
+    const lastTwo = getPassageByAlias('amana-rasul');
+    expect(kursi && getPassageVisibleNames(kursi, 'en')).toEqual([
+      'Ayat al-Kursi',
+      'Ayatul Kursi',
+      'Throne Verse',
+    ]);
     expect(kursi && getPassageAllNames(kursi, 'en')).toEqual([
       'Ayat al-Kursi',
       'Ayatul Kursi',
+      'Throne Verse',
       'Ayat Kursi',
       'Ayat ul Kursi',
-      'Throne Verse',
+    ]);
+    expect(karima && getPassageVisibleNames(karima, 'en')).toEqual([
+      'Ayat-e-Karima',
+      'Dua of Yunus',
+    ]);
+    expect(karima && getPassageAllNames(karima, 'en')).toContain('Ayat e Karima');
+    expect(lastTwo && getPassageVisibleNames(lastTwo, 'bn')).toEqual([
+      'সূরা বাকারার শেষ দুই আয়াত',
+      'আমানার রাসূল',
     ]);
     // Non-indexable languages fall back to English.
     expect(kursi && getPassageAllNames(kursi, 'fr')[0]).toBe('Ayat al-Kursi');

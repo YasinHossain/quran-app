@@ -46,6 +46,7 @@ import {
   getPassageAllNames,
   getPassageNames,
   getPassagesForVerse,
+  getPassageVisibleNames,
   type WellKnownPassage,
 } from '@/lib/seo/wellKnownPassages';
 import { localizeDigits } from '@/lib/text/localizeNumbers';
@@ -509,10 +510,8 @@ function VersePassageNote({
     );
   }
 
-  const { primary, variants = [], titleLead } = getPassageNames(passage, locale);
-  const otherNames = [...new Set([...(titleLead ? [titleLead] : []), ...variants])].filter(
-    (name) => name !== primary
-  );
+  // Spelling variants stay in JSON-LD only (`getPassageAllNames`).
+  const [primary, ...otherNames] = getPassageVisibleNames(passage, locale);
   const total = passage.lastVerse - passage.firstVerse + 1;
   const others = Array.from({ length: total }, (_, i) => passage.firstVerse + i).filter(
     (verseId) => verseId !== address.verseId

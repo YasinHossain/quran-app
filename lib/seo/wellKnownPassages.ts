@@ -8,9 +8,11 @@ import type { UiLanguageCode } from '@/app/shared/i18n/languageRegistry';
  * visible "Known as" line and JSON-LD; `proxy.ts` redirects the short alias URLs
  * (`/ayatul-kursi`) to the canonical verse page.
  *
- * Religious data: every entry and name below was supplied and attested by the site owner (see
- * each `source`). Do not add, remove or reword names without the same review, never add virtue
- * (fazilat) text here, and never put Quran text in this table: verse text comes from the API.
+ * Religious data: the project coordinator chose these entries and names from the cited sources
+ * (see each `source`); they await a scholar's confirmation, tracked in
+ * `quran-app-mobile/docs/scholar-review.md`. Do not add, remove or reword names without that
+ * review, never add virtue (fazilat) text here, and never put Quran text in this table: verse
+ * text comes from the API.
  * Phrase names in bn, ur and hi use the Arabic-script form only; local-script renderings of the
  * pronunciation need a scholar's review first.
  */
@@ -24,8 +26,13 @@ export type WellKnownPassageKind =
 export interface WellKnownPassageName {
   /** Display name in the language. */
   primary: string;
-  /** Other spellings people search with. */
-  variants?: ReadonlyArray<string>;
+  /** Genuinely different names ("Throne Verse"), shown on the page. */
+  aka?: ReadonlyArray<string>;
+  /**
+   * Spelling variants people search with ("Ayat ul Kursi"). Only in JSON-LD `alternateName`:
+   * listing near-identical spellings on the page would read as keyword stuffing.
+   */
+  spellings?: ReadonlyArray<string>;
   /** Most-searched spelling, put before the display name in page titles when it differs. */
   titleLead?: string;
 }
@@ -55,8 +62,9 @@ export const WELL_KNOWN_PASSAGES: ReadonlyArray<WellKnownPassage> = [
     names: {
       en: {
         primary: 'Ayat al-Kursi',
-        variants: ['Ayatul Kursi', 'Ayat Kursi', 'Ayat ul Kursi', 'Throne Verse'],
         titleLead: 'Ayatul Kursi',
+        aka: ['Throne Verse'],
+        spellings: ['Ayat Kursi', 'Ayat ul Kursi'],
       },
       ar: { primary: 'آية الكرسي' },
       bn: { primary: 'আয়াতুল কুরসি' },
@@ -75,11 +83,12 @@ export const WELL_KNOWN_PASSAGES: ReadonlyArray<WellKnownPassage> = [
     names: {
       en: {
         primary: 'Last two verses of Surah Al-Baqarah',
-        variants: ['Amana Rasul', 'Amanar Rasul'],
+        aka: ['Amana Rasul'],
+        spellings: ['Amanar Rasul'],
       },
-      ar: { primary: 'خواتيم سورة البقرة', variants: ['آمن الرسول'] },
-      bn: { primary: 'সূরা বাকারার শেষ দুই আয়াত', variants: ['আমানার রাসূল'] },
-      ur: { primary: 'سورۃ البقرہ کی آخری دو آیات', variants: ['آمن الرسول'] },
+      ar: { primary: 'خواتيم سورة البقرة', aka: ['آمن الرسول'] },
+      bn: { primary: 'সূরা বাকারার শেষ দুই আয়াত', aka: ['আমানার রাসূল'] },
+      ur: { primary: 'سورۃ البقرہ کی آخری دو آیات', aka: ['آمن الرسول'] },
       hi: { primary: 'सूरह बक़रह की आख़िरी दो आयतें' },
     },
     source:
@@ -93,7 +102,7 @@ export const WELL_KNOWN_PASSAGES: ReadonlyArray<WellKnownPassage> = [
     lastVerse: 87,
     kind: 'name',
     names: {
-      en: { primary: 'Ayat-e-Karima', variants: ['Ayat e Karima', 'Dua of Yunus'] },
+      en: { primary: 'Ayat-e-Karima', aka: ['Dua of Yunus'], spellings: ['Ayat e Karima'] },
       ar: { primary: 'دعاء ذي النون' },
       bn: { primary: 'আয়াতে কারিমা' },
       ur: { primary: 'آیت کریمہ' },
@@ -110,7 +119,7 @@ export const WELL_KNOWN_PASSAGES: ReadonlyArray<WellKnownPassage> = [
     lastVerse: 35,
     kind: 'name',
     names: {
-      en: { primary: 'Ayat an-Nur', variants: ['Verse of Light'] },
+      en: { primary: 'Ayat an-Nur', aka: ['Verse of Light'] },
       ar: { primary: 'آية النور' },
       bn: { primary: 'আয়াতুন নূর' },
       ur: { primary: 'آیت النور' },
@@ -190,13 +199,22 @@ export function getPassageNames(
   return passage.names[locale] ?? passage.names.en ?? { primary: passage.id };
 }
 
-/** Display name followed by every search spelling, without duplicates (JSON-LD `alternateName`). */
+/** Names shown on the page: the display name, the title lead when it differs, then `aka`. */
+export function getPassageVisibleNames(
+  passage: WellKnownPassage,
+  locale: UiLanguageCode
+): ReadonlyArray<string> {
+  const { primary, titleLead, aka = [] } = getPassageNames(passage, locale);
+  return [...new Set([primary, ...(titleLead ? [titleLead] : []), ...aka])];
+}
+
+/** Every name and search spelling, without duplicates (JSON-LD `alternateName`). */
 export function getPassageAllNames(
   passage: WellKnownPassage,
   locale: UiLanguageCode
 ): ReadonlyArray<string> {
-  const { primary, variants = [], titleLead } = getPassageNames(passage, locale);
-  return [...new Set([primary, ...(titleLead ? [titleLead] : []), ...variants])];
+  const { spellings = [] } = getPassageNames(passage, locale);
+  return [...new Set([...getPassageVisibleNames(passage, locale), ...spellings])];
 }
 
 /** Canonical (unprefixed) path of the passage's first verse, e.g. `/surah/al-baqarah/255`. */
