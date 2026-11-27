@@ -15,9 +15,11 @@ import {
   type VerseAddress,
 } from '@/app/shared/navigation/verseNavigation';
 import { getChaptersServer, getTafsirVersePageDataServer, toVerseCounts } from '@/lib/api/server';
-import { buildLocalizedPageMetadata } from '@/lib/seo/localizedMetadata';
+import { buildBreadcrumbListJsonLd, buildVerseBreadcrumbItems } from '@/lib/seo/breadcrumbs';
+import { buildLocalizedPageMetadata, localizedUrl } from '@/lib/seo/localizedMetadata';
 import { resolveSurahParam } from '@/lib/seo/surahSlugs';
 import { buildTafsirMetadataText } from '@/lib/seo/tafsirMetadata';
+import { localizeDigits } from '@/lib/text/localizeNumbers';
 
 import TafsirVersePageClient from './components/TafsirVersePageClient';
 
@@ -44,6 +46,7 @@ async function resolveTafsirParams(params: TafsirVersePageProps['params']): Prom
   surahId: number;
   ayahId: number;
   chapter: Awaited<ReturnType<typeof getChaptersServer>>[number];
+  address: VerseAddress;
   previous: VerseAddress | null;
   next: VerseAddress | null;
 }> {
@@ -59,6 +62,7 @@ async function resolveTafsirParams(params: TafsirVersePageProps['params']): Prom
     surahId: address.surahId,
     ayahId: address.verseId,
     chapter,
+    address,
     previous: getPreviousVerse(address, verseCounts),
     next: getNextVerse(address, verseCounts),
   };
@@ -121,21 +125,41 @@ const toNavTarget = (address: VerseAddress | null) =>
 export default async function TafsirVersePage({
   params,
 }: TafsirVersePageProps): Promise<React.JSX.Element> {
-  const { surahId, ayahId, previous, next } = await resolveTafsirParams(params);
+  const { surahId, ayahId, chapter, address, previous, next } = await resolveTafsirParams(params);
   const verseKey = `${surahId}:${ayahId}`;
   const locale = await getPageUiLanguage(params);
 
-  const { verse, tafsirHtml, tafsirResource } = await getPageData(verseKey, locale);
+  const [translator, { verse, tafsirHtml, tafsirResource }] = await Promise.all([
+    getServerTranslator(locale),
+    getPageData(verseKey, locale),
+  ]);
+
+  // "Tafsir of Surah Al-Baqarah 2:255": the same translated string as the metadata fallback title.
+  const heading = translator.t('seo_tafsir_title_fallback', {
+    chapter: translator.t('seo_surah_name', { name: translator.chapterName(chapter) }),
+    verseKey: localizeDigits(verseKey, locale),
+  });
+  const jsonLd = buildBreadcrumbListJsonLd([
+    ...buildVerseBreadcrumbItems(translator, chapter, address),
+    { name: heading, item: localizedUrl(buildTafsirRoute(surahId, ayahId), locale) },
+  ]);
 
   return (
-    <TafsirVersePageClient
-      surahId={String(surahId)}
-      ayahId={String(ayahId)}
-      initialVerse={verse}
-      initialTafsirHtml={tafsirHtml}
-      initialTafsirResource={tafsirResource}
-      initialPrev={toNavTarget(previous)}
-      initialNext={toNavTarget(next)}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
+      <TafsirVersePageClient
+        heading={heading}
+        surahId={String(surahId)}
+        ayahId={String(ayahId)}
+        initialVerse={verse}
+        initialTafsirHtml={tafsirHtml}
+        initialTafsirResource={tafsirResource}
+        initialPrev={toNavTarget(previous)}
+        initialNext={toNavTarget(next)}
+      />
+    </>
   );
 }

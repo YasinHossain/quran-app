@@ -33,8 +33,8 @@ import {
   type VersePageVerse,
   type VersePageVerses,
 } from '@/lib/api/server';
+import { buildBreadcrumbListJsonLd, buildVerseBreadcrumbItems } from '@/lib/seo/breadcrumbs';
 import { buildLocalizedPageMetadata, localizedUrl } from '@/lib/seo/localizedMetadata';
-import { SITE_NAME } from '@/lib/seo/site';
 import { resolveSurahParam } from '@/lib/seo/surahSlugs';
 import { cleanTranslationText } from '@/lib/seo/tafsirMetadata';
 import {
@@ -179,16 +179,7 @@ function buildVerseJsonLd(input: {
   const translation = leadText(verse);
 
   return [
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { name: SITE_NAME, item: localizedUrl('/', locale) },
-        { name: translator.t('surah_tab'), item: localizedUrl('/surah', locale) },
-        { name: translator.chapterName(chapter), item: surahUrl },
-        { name: localKey(address, locale), item: verseUrl },
-      ].map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, ...crumb })),
-    },
+    buildBreadcrumbListJsonLd(buildVerseBreadcrumbItems(translator, chapter, address)),
     {
       '@context': 'https://schema.org',
       '@type': 'CreativeWork',

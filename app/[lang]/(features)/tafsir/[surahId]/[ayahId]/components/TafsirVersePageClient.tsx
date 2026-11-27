@@ -5,7 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import { SettingsSidebar } from '@/app/[lang]/(features)/surah/components';
 import { SurahWorkspaceNavigation } from '@/app/[lang]/(features)/surah/components/surah-view/SurahWorkspaceNavigation';
-import { useTafsirDocumentTitle } from '@/app/[lang]/(features)/tafsir/hooks/useTafsirDocumentTitle';
+import {
+  readChapterName,
+  useTafsirDocumentTitle,
+} from '@/app/[lang]/(features)/tafsir/hooks/useTafsirDocumentTitle';
+import { localizeDigits } from '@/lib/text/localizeNumbers';
 import { useTafsirVerseData } from '@/app/[lang]/(features)/tafsir/hooks/useTafsirVerseData';
 import {
   parseTafsirPathname,
@@ -40,6 +44,7 @@ const useUIPanelVisibility = (panelId: string): [boolean, () => void, () => void
 };
 
 export default function TafsirVersePageClient({
+  heading: serverHeading,
   surahId: serverSurahId,
   ayahId: serverAyahId,
   initialVerse,
@@ -48,6 +53,8 @@ export default function TafsirVersePageClient({
   initialPrev = null,
   initialNext = null,
 }: {
+  /** Server-rendered `<h1>` text for the server verse (translated, localized digits). */
+  heading: string;
   surahId: string;
   ayahId: string;
   initialVerse: Verse;
@@ -107,6 +114,17 @@ export default function TafsirVersePageClient({
     isServerVerse,
   });
 
+  const { t, i18n } = useTranslation();
+  // A verse switched to on the client names itself once the chapter list has loaded.
+  const heading = isServerVerse
+    ? serverHeading
+    : currentSurah
+      ? t('seo_tafsir_title_fallback', {
+          chapter: t('seo_surah_name', { name: readChapterName(i18n, surahId, currentSurah.name) }),
+          verseKey: localizeDigits(`${surahId}:${ayahId}`, i18n.language),
+        })
+      : undefined;
+
   const [isTranslationPanelOpen, openTranslationPanel, closeTranslationPanel] =
     useUIPanelVisibility(TRANSLATION_PANEL_ID);
   const [isTafsirPanelOpen, openTafsirPanel, closeTafsirPanel] =
@@ -155,6 +173,7 @@ export default function TafsirVersePageClient({
         center={
           <WorkspaceMain data-slot="tafsir-workspace-main" contentClassName="pt-4">
             <TafsirContent
+              heading={heading}
               surahId={surahId}
               ayahId={ayahId}
               prev={prev}
@@ -197,6 +216,7 @@ export default function TafsirVersePageClient({
 }
 
 function TafsirContent({
+  heading,
   surahId,
   ayahId,
   prev,
@@ -210,6 +230,7 @@ function TafsirContent({
   onRetry,
   onAddTafsir,
 }: {
+  heading: string | undefined;
   surahId: string;
   ayahId: string;
   prev: TafsirNavTarget | null;
@@ -267,6 +288,11 @@ function TafsirContent({
         ayahId={ayahId}
         surahId={surahId}
       />
+      {heading ? (
+        <h1 className="px-3 pt-4 text-xl font-bold text-foreground sm:px-4 sm:text-2xl">
+          {heading}
+        </h1>
+      ) : null}
       {error ? (
         <div className="flex flex-col items-center gap-3 p-6 text-center text-muted" role="alert">
           <p>{t('error_loading_tafsir')}</p>
