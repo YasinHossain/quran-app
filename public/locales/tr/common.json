@@ -446,7 +446,6 @@
   "seo_juz_description_fallback": "{{siteName}} üzerinde Kur'an-ı Kerim {{number}}. cüzü okuyun.",
   "seo_juz_index_description": "Kur'an-ı Kerim'in 30 cüzünün tamamına {{siteName}} üzerinde göz atın.",
   "seo_juz_index_title": "Kur'an-ı Kerim'in 30 Cüzü – Cüz Cüz Oku",
-  "juz_index_intro": "Kur'an-ı Kerim, yaklaşık eşit uzunlukta 30 bölüme, yani cüze ayrılmıştır. Her gün bir cüz okuyarak Kur'an'ın tamamı bir ayda hatmedilebilir; bu yüzden pek çok kişi Ramazan'da bu bölümlemeyi takip eder. Arapça metni meal ve sesli tilavetle okumak için aşağıdan bir cüz seçin; her cüzün kapsadığı sureler ve ayetler yanında gösterilir.",
   "seo_juz_title": "{{juz}} – {{first}} Suresinden {{last}} Suresine ({{firstNumber}}–{{lastNumber}})",
   "seo_juz_title_single": "{{juz}} – {{name}} Suresi ({{number}})",
   "juz_surahs_heading": "{{number}}. Cüzdeki Sureler",

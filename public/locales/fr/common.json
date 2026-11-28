@@ -446,7 +446,6 @@
   "seo_juz_description_fallback": "Lisez le juz’ {{number}} du Coran sur {{siteName}}.",
   "seo_juz_index_description": "Parcourez les 30 juz’ du Saint Coran sur {{siteName}}.",
   "seo_juz_index_title": "Les 30 juz’ du Saint Coran – lire juz’ par juz’",
-  "juz_index_intro": "Le Saint Coran est divisé en 30 parties de longueur à peu près égale, appelées juz’. En lisant un juz’ par jour, on termine le Coran en un mois ; c’est pourquoi beaucoup suivent ce découpage pendant le Ramadan. Choisissez un juz’ ci-dessous pour lire le texte arabe avec la traduction et la récitation audio ; chaque entrée indique les sourates et les versets qu’il couvre.",
   "seo_juz_title": "{{juz}} – sourates {{first}} à {{last}} ({{firstNumber}}–{{lastNumber}})",
   "seo_juz_title_single": "{{juz}} – sourate {{name}} ({{number}})",
   "juz_surahs_heading": "Sourates du juz’ {{number}}",
