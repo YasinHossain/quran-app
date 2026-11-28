@@ -44,9 +44,7 @@ import {
 } from '@/lib/seo/verseMetadata';
 import {
   getPassageAllNames,
-  getPassageNames,
   getPassagesForVerse,
-  getPassageVisibleNames,
   type WellKnownPassage,
 } from '@/lib/seo/wellKnownPassages';
 import { localizeDigits } from '@/lib/text/localizeNumbers';
@@ -460,96 +458,6 @@ function VerseMeta({
   );
 }
 
-const passageLabelClass = 'font-semibold text-accent';
-
-/**
- * The name a verse is known by ("Known as Ayat al-Kursi · Ayatul Kursi"), or the famous phrase it
- * contains, under the H1. Server-rendered so search engines see the same names as the title. A
- * passage of several verses shows the verse's position and links to the others.
- */
-function VersePassageNote({
-  translator,
-  address,
-  passage,
-}: {
-  translator: ServerTranslator;
-  address: VerseAddress;
-  passage: WellKnownPassage | undefined;
-}): React.JSX.Element | null {
-  if (!passage) return null;
-  const { locale } = translator;
-  const boxClass =
-    'flex flex-wrap items-center gap-x-2 gap-y-1 self-start rounded-lg bg-accent/10 px-3 py-1.5 text-sm leading-relaxed text-foreground';
-
-  if (passage.kind === 'phrase') {
-    const latin = getPassageNames(passage, 'en').primary;
-    const arabic = getPassageNames(passage, 'ar').primary;
-    return (
-      <p data-slot="verse-passage" data-passage-id={passage.id} className={boxClass}>
-        <span className={passageLabelClass}>{translator.t('verse_page_contains_phrase')}</span>
-        {/* Arabic in Latin script reads left to right in every UI language. */}
-        <span lang="ar-Latn" dir="ltr" className="italic">
-          {latin}
-        </span>
-        <span aria-hidden="true" className="opacity-50">
-          ·
-        </span>
-        <span lang="ar" dir="rtl" className="text-base">
-          {arabic}
-        </span>
-      </p>
-    );
-  }
-
-  // Spelling variants stay in JSON-LD only (`getPassageAllNames`).
-  const [primary, ...otherNames] = getPassageVisibleNames(passage, locale);
-  const total = passage.lastVerse - passage.firstVerse + 1;
-  const others = Array.from({ length: total }, (_, i) => passage.firstVerse + i).filter(
-    (verseId) => verseId !== address.verseId
-  );
-
-  return (
-    <p data-slot="verse-passage" data-passage-id={passage.id} className={boxClass}>
-      <span className={passageLabelClass}>{translator.t('verse_page_known_as')}</span>
-      <span>
-        <span className="font-medium">{primary}</span>
-        {total > 1 ? (
-          <span className="ms-1 text-muted">
-            {translator.t('verse_page_passage_part', {
-              current: localizeDigits(String(address.verseId - passage.firstVerse + 1), locale),
-              total: localizeDigits(String(total), locale),
-            })}
-          </span>
-        ) : null}
-      </span>
-      {otherNames.map((name) => (
-        <span key={name} className="flex items-center gap-x-2">
-          <span aria-hidden="true" className="opacity-50">
-            ·
-          </span>
-          {name}
-        </span>
-      ))}
-      {others.map((verseId) => {
-        const target = { surahId: address.surahId, verseId };
-        return (
-          <Link
-            key={verseId}
-            href={localizeHref(buildVerseRoute(address.surahId, verseId), locale)}
-            aria-label={translator.t('verse_page_passage_other', {
-              verseKey: localKey(target, locale),
-            })}
-            className="relative inline-flex items-center gap-0.5 rounded-md bg-surface py-0.5 after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] pe-1.5 ps-2 font-medium text-accent transition-colors hover:bg-interactive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {localKey(target, locale)}
-            <ChevronRightIcon size={14} aria-hidden="true" className="rtl:rotate-180" />
-          </Link>
-        );
-      })}
-    </p>
-  );
-}
-
 /** Neighbouring verses (same surah) with the current one highlighted. Each verse carries both its
  * translation and its Arabic text; the panel's switch only changes which one is visible. */
 function VerseContext({
@@ -685,7 +593,6 @@ export default async function VersePage({ params }: VersePageProps): Promise<Rea
           <h1 className="text-xl font-bold sm:text-2xl">{heading}</h1>
           <VerseMeta translator={translator} chapter={chapter} verse={verse} />
         </div>
-        <VersePassageNote translator={translator} address={address} passage={passage} />
       </header>
 
       {/* Mobile: one column in DOM order. Desktop: the context list becomes a side column spanning

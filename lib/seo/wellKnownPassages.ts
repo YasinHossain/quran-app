@@ -4,9 +4,9 @@ import type { UiLanguageCode } from '@/app/shared/i18n/languageRegistry';
 
 /**
  * Verses people search for by a name ("Ayatul Kursi", "আয়াতুল কুরসি") or by a famous phrase
- * they contain ("Inna lillahi…"). Verse pages use these names in their title, description,
- * visible "Known as" line and JSON-LD; `proxy.ts` redirects the short alias URLs
- * (`/ayatul-kursi`) to the canonical verse page.
+ * they contain ("Inna lillahi…"). Verse pages use these names only in their title, meta
+ * description and JSON-LD (nothing is shown on the page itself); `proxy.ts` redirects the short
+ * alias URLs (`/ayatul-kursi`) to the canonical verse page.
  *
  * Religious data: the project coordinator chose these entries and names from the cited sources
  * (see each `source`); they await a scholar's confirmation, tracked in
@@ -26,12 +26,9 @@ export type WellKnownPassageKind =
 export interface WellKnownPassageName {
   /** Display name in the language. */
   primary: string;
-  /** Genuinely different names ("Throne Verse"), shown on the page. */
+  /** Genuinely different names ("Throne Verse"). */
   aka?: ReadonlyArray<string>;
-  /**
-   * Spelling variants people search with ("Ayat ul Kursi"). Only in JSON-LD `alternateName`:
-   * listing near-identical spellings on the page would read as keyword stuffing.
-   */
+  /** Spelling variants people search with ("Ayat ul Kursi"), listed after `aka`. */
   spellings?: ReadonlyArray<string>;
   /** Most-searched spelling, put before the display name in page titles when it differs. */
   titleLead?: string;
@@ -199,22 +196,16 @@ export function getPassageNames(
   return passage.names[locale] ?? passage.names.en ?? { primary: passage.id };
 }
 
-/** Names shown on the page: the display name, the title lead when it differs, then `aka`. */
-export function getPassageVisibleNames(
-  passage: WellKnownPassage,
-  locale: UiLanguageCode
-): ReadonlyArray<string> {
-  const { primary, titleLead, aka = [] } = getPassageNames(passage, locale);
-  return [...new Set([primary, ...(titleLead ? [titleLead] : []), ...aka])];
-}
-
-/** Every name and search spelling, without duplicates (JSON-LD `alternateName`). */
+/**
+ * Every name and search spelling, without duplicates (JSON-LD `alternateName`): the display name,
+ * the title lead when it differs, `aka`, then `spellings`.
+ */
 export function getPassageAllNames(
   passage: WellKnownPassage,
   locale: UiLanguageCode
 ): ReadonlyArray<string> {
-  const { spellings = [] } = getPassageNames(passage, locale);
-  return [...new Set([...getPassageVisibleNames(passage, locale), ...spellings])];
+  const { primary, titleLead, aka = [], spellings = [] } = getPassageNames(passage, locale);
+  return [...new Set([primary, ...(titleLead ? [titleLead] : []), ...aka, ...spellings])];
 }
 
 /** Canonical (unprefixed) path of the passage's first verse, e.g. `/surah/al-baqarah/255`. */

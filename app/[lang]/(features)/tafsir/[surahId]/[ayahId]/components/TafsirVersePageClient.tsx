@@ -288,11 +288,7 @@ function TafsirContent({
         ayahId={ayahId}
         surahId={surahId}
       />
-      {heading ? (
-        <h1 className="px-3 pt-4 text-xl font-bold text-foreground sm:px-4 sm:text-2xl">
-          {heading}
-        </h1>
-      ) : null}
+      {heading ? <h1 className="sr-only">{heading}</h1> : null}
       {error ? (
         <div className="flex flex-col items-center gap-3 p-6 text-center text-muted" role="alert">
           <p>{t('error_loading_tafsir')}</p>

@@ -21,8 +21,6 @@ interface HomeTabsClientProps {
   initialChapters: ReadonlyArray<Chapter>;
   /** Server-rendered Surah grid (shown initially) */
   children?: React.ReactNode;
-  /** Server-rendered Juz grid; kept in the DOM (hidden) while the Surah tab is active */
-  juzGrid?: React.ReactNode;
 }
 
 const JuzTab = dynamic(() => import('./JuzTab').then((mod) => ({ default: mod.JuzTab })), {
@@ -43,7 +41,6 @@ export function HomeTabsClient({
   searchQuery = '',
   initialChapters,
   children,
-  juzGrid,
 }: HomeTabsClientProps): React.JSX.Element {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'surah' | 'juz'>('surah');
@@ -77,14 +74,11 @@ export function HomeTabsClient({
           // Use client-rendered grid with filtering
           <SurahTab searchQuery={searchQuery} initialChapters={initialChapters} />
         )
-      ) : juzGrid ? null : (
+      ) : (
         <Suspense fallback={<JuzTabSkeleton />}>
           <JuzTab />
         </Suspense>
       )}
-
-      {/* Server-rendered Juz links stay in the HTML; the tab only toggles their visibility */}
-      {juzGrid ? <div hidden={activeTab !== 'juz'}>{juzGrid}</div> : null}
     </section>
   );
 }
