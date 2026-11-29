@@ -70,9 +70,10 @@ import {
   getLanguageDefinition,
 } from '@/app/shared/i18n/languageRegistry';
 import {
-  SEO_CONTENT_LAST_MODIFIED,
+  SEO_LAST_MODIFIED,
   SITEMAP_CHILD_IDS,
   buildSitemapChild,
+  sitemapChildLastModified,
   sitemapChildUrl,
 } from '@/lib/seo/sitemapEntries';
 import { renderSitemapIndexXml, renderSitemapXml } from '@/lib/seo/sitemapXml';
@@ -261,7 +262,26 @@ describe('SEO routes', () => {
       ur: `${BASE}/ur/surah/ya-sin`,
       'x-default': `${BASE}/surah/ya-sin`,
     });
-    expect(entries.every((entry) => entry.lastModified === SEO_CONTENT_LAST_MODIFIED)).toBe(true);
+  });
+
+  it('dates each page by its own last change, and each child by its latest page', () => {
+    const core = buildSitemapChild('core', []) ?? [];
+    const dateOf = (path: string) => core.find(({ url }) => url === `${BASE}${path}`)?.lastModified;
+    expect(dateOf('/about')).toBe(SEO_LAST_MODIFIED.base);
+    expect(dateOf('/bn/surah/ya-sin')).toBe(SEO_LAST_MODIFIED.surah);
+    expect(dateOf('/ur/tafsir')).toBe(SEO_LAST_MODIFIED.surahAndTafsirIndex);
+
+    // 2:255 (Ayatul Kursi) changed with the passage names; its neighbour did not.
+    const verses = buildSitemapChild('verses-en', [7, 286]) ?? [];
+    expect(verses[7 + 253]?.lastModified).toBe(SEO_LAST_MODIFIED.base);
+    expect(verses[7 + 254]?.lastModified).toBe(SEO_LAST_MODIFIED.passageVerse);
+
+    for (const id of SITEMAP_CHILD_IDS) {
+      // Every verse count, so that each passage verse is included.
+      const entries = buildSitemapChild(id, Array<number>(114).fill(286)) ?? [];
+      const newest = Math.max(...entries.map(({ lastModified }) => Number(lastModified)));
+      expect(Number(sitemapChildLastModified(id))).toBe(newest);
+    }
   });
 
   it('splits the sitemap into core, per-language verse and per-language tafsir children', () => {

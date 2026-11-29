@@ -11,15 +11,29 @@ import {
 } from '@/app/shared/navigation/routes';
 import { buildHreflangAlternates, localizedUrl } from '@/lib/seo/localizedMetadata';
 import { absoluteUrl } from '@/lib/seo/site';
+import { getPassagesForVerse } from '@/lib/seo/wellKnownPassages';
 
 import type { MetadataRoute } from 'next';
 
 /**
- * Last real change to indexed content (Quran text/translations served, page structure, metadata).
- * Bump it when that content changes; do not derive it from the build or request time, or every
- * deploy tells search engines that all pages changed.
+ * Last real change to each group of indexed pages (Quran text/translations served, page structure,
+ * metadata). Bump only the groups that changed; do not derive a date from the build or request
+ * time, or every deploy tells search engines that all pages changed.
  */
-export const SEO_CONTENT_LAST_MODIFIED = new Date('2026-11-21T00:00:00Z');
+export const SEO_LAST_MODIFIED = {
+  /** Every page without a later date of its own. */
+  base: new Date('2026-11-21T00:00:00Z'),
+  /** `/surah` and `/tafsir`: descriptive titles. */
+  surahAndTafsirIndex: new Date('2026-11-30T00:00:00Z'),
+  /** `/juz`: descriptive title. */
+  juzIndex: new Date('2026-11-28T00:00:00Z'),
+  /** `/surah/s`: descriptive titles. */
+  surah: new Date('2026-11-28T00:00:00Z'),
+  /** `/surah/s/v` inside a well-known passage: title, description and `alternateName`. */
+  passageVerse: new Date('2026-11-28T00:00:00Z'),
+  /** `/tafsir/s/v`: h1 and breadcrumbs. */
+  tafsir: new Date('2026-11-28T00:00:00Z'),
+} as const;
 
 type ChangeFrequency = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>;
 
@@ -30,6 +44,8 @@ interface SitemapRoute {
   changeFrequency: ChangeFrequency;
   /** Page exists in every language (self canonical + hreflang); listed for indexable ones. */
   localized: boolean;
+  /** Last real change; defaults to `SEO_LAST_MODIFIED.base`. */
+  lastModified?: Date;
 }
 
 /** A named group of routes, all listed in the `core` child sitemap. */
@@ -46,9 +62,27 @@ export const SITEMAP_SECTIONS: ReadonlyArray<SitemapSection> = [
     id: 'core',
     routes: () => [
       { path: '/', priority: 1.0, changeFrequency: 'daily', localized: true },
-      { path: '/surah', priority: 0.9, changeFrequency: 'weekly', localized: true },
-      { path: '/tafsir', priority: 0.8, changeFrequency: 'weekly', localized: true },
-      { path: '/juz', priority: 0.6, changeFrequency: 'monthly', localized: true },
+      {
+        path: '/surah',
+        priority: 0.9,
+        changeFrequency: 'weekly',
+        localized: true,
+        lastModified: SEO_LAST_MODIFIED.surahAndTafsirIndex,
+      },
+      {
+        path: '/tafsir',
+        priority: 0.8,
+        changeFrequency: 'weekly',
+        localized: true,
+        lastModified: SEO_LAST_MODIFIED.surahAndTafsirIndex,
+      },
+      {
+        path: '/juz',
+        priority: 0.6,
+        changeFrequency: 'monthly',
+        localized: true,
+        lastModified: SEO_LAST_MODIFIED.juzIndex,
+      },
       { path: '/about', priority: 0.4, changeFrequency: 'monthly', localized: true },
       // Legal pages are English-only; their localized URLs canonicalize to English.
       { path: '/privacy', priority: 0.3, changeFrequency: 'yearly', localized: false },
@@ -63,6 +97,7 @@ export const SITEMAP_SECTIONS: ReadonlyArray<SitemapSection> = [
         priority: 0.9,
         changeFrequency: 'weekly' as const,
         localized: true,
+        lastModified: SEO_LAST_MODIFIED.surah,
       })),
   },
   {
@@ -95,21 +130,15 @@ export function buildSitemapEntries(
   sections: ReadonlyArray<SitemapSection> = SITEMAP_SECTIONS
 ): MetadataRoute.Sitemap {
   return sections.flatMap((section) =>
-    section.routes().flatMap(({ path, priority, changeFrequency, localized }) => {
-      if (!localized) {
-        return [
-          {
-            url: absoluteUrl(path),
-            lastModified: SEO_CONTENT_LAST_MODIFIED,
-            changeFrequency,
-            priority,
-          },
-        ];
+    section.routes().flatMap((route) => {
+      const { path, priority, changeFrequency, lastModified = SEO_LAST_MODIFIED.base } = route;
+      if (!route.localized) {
+        return [{ url: absoluteUrl(path), lastModified, changeFrequency, priority }];
       }
       const languages = buildHreflangAlternates(path);
       return INDEXABLE_LANGUAGES.map((language) => ({
         url: localizedUrl(path, language.code),
-        lastModified: SEO_CONTENT_LAST_MODIFIED,
+        lastModified,
         changeFrequency,
         priority,
         alternates: { languages },
@@ -154,13 +183,14 @@ function buildPerVerseEntries(
   verseCounts: VerseCounts,
   buildPath: (surahId: number, verseId: number) => string,
   priority: number,
+  lastModified: (surahId: number, verseId: number) => Date,
   languages: Parameters<typeof buildHreflangAlternates>[1] = INDEXABLE_LANGUAGES
 ): MetadataRoute.Sitemap {
   return forEachVerse(verseCounts, (surahId, verseId) => {
     const path = buildPath(surahId, verseId);
     return {
       url: localizedUrl(path, locale),
-      lastModified: SEO_CONTENT_LAST_MODIFIED,
+      lastModified: lastModified(surahId, verseId),
       changeFrequency: 'monthly' as const,
       priority,
       alternates: { languages: buildHreflangAlternates(path, languages) },
@@ -170,6 +200,13 @@ function buildPerVerseEntries(
 
 const isIndexableCode = (code: string): code is UiLanguageCode =>
   INDEXABLE_LANGUAGES.some((language) => language.code === code);
+
+const verseLastModified = (surahId: number, verseId: number): Date =>
+  getPassagesForVerse(surahId, verseId).length > 0
+    ? SEO_LAST_MODIFIED.passageVerse
+    : SEO_LAST_MODIFIED.base;
+
+const tafsirLastModified = (): Date => SEO_LAST_MODIFIED.tafsir;
 
 /** Entries of child sitemap `id`, or `null` for an unknown id. */
 export function buildSitemapChild(
@@ -182,8 +219,24 @@ export function buildSitemapChild(
   const [kind, code = ''] = id.split('-');
   if (!isIndexableCode(code)) return null;
   return kind === 'verses'
-    ? buildPerVerseEntries(code, verseCounts, buildVerseRoute, 0.7)
-    : buildPerVerseEntries(code, verseCounts, buildTafsirRoute, 0.6, TAFSIR_LANGUAGES);
+    ? buildPerVerseEntries(code, verseCounts, buildVerseRoute, 0.7, verseLastModified)
+    : buildPerVerseEntries(
+        code,
+        verseCounts,
+        buildTafsirRoute,
+        0.6,
+        tafsirLastModified,
+        TAFSIR_LANGUAGES
+      );
+}
+
+const latest = (...dates: Date[]): Date => new Date(Math.max(...dates.map(Number)));
+
+/** Latest page date in child sitemap `id`, for the sitemap index. */
+export function sitemapChildLastModified(id: string): Date {
+  const { base, passageVerse, tafsir, surah, juzIndex, surahAndTafsirIndex } = SEO_LAST_MODIFIED;
+  if (id === 'core') return latest(base, surah, juzIndex, surahAndTafsirIndex);
+  return id.startsWith('verses-') ? latest(base, passageVerse) : tafsir;
 }
 
 export const sitemapChildUrl = (id: string): string => absoluteUrl(`/sitemaps/${id}.xml`);

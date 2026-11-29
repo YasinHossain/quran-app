@@ -1,6 +1,6 @@
 import {
-  SEO_CONTENT_LAST_MODIFIED,
   SITEMAP_CHILD_IDS,
+  sitemapChildLastModified,
   sitemapChildUrl,
 } from '@/lib/seo/sitemapEntries';
 import { SITEMAP_XML_HEADERS, renderSitemapIndexXml } from '@/lib/seo/sitemapXml';
@@ -15,7 +15,7 @@ export function GET(): Response {
   const xml = renderSitemapIndexXml(
     SITEMAP_CHILD_IDS.map((id) => ({
       url: sitemapChildUrl(id),
-      lastModified: SEO_CONTENT_LAST_MODIFIED,
+      lastModified: sitemapChildLastModified(id),
     }))
   );
   return new Response(xml, { headers: SITEMAP_XML_HEADERS });

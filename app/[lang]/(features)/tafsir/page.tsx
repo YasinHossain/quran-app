@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: LangParams }): Prom
   return buildLocalizedPageMetadata({
     path: '/tafsir',
     locale,
-    title: t('tafsir_panel_title'),
+    title: t('seo_tafsir_index_title'),
     description: t('seo_tafsir_index_description', { siteName: SITE_NAME }),
   });
 }

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: LangParams }): Prom
   return buildLocalizedPageMetadata({
     path: '/surah',
     locale,
-    title: t('surah_tab'),
+    title: t('seo_surah_index_title'),
     description: `${t('seo_surah_index_description', { siteName: SITE_NAME })} ${t(
       'seo_site_description',
       { siteName: SITE_NAME }
